@@ -33,7 +33,7 @@ final class Client
         }
 
         $this->baseUrl = rtrim($baseUrl ?: 'https://pay.blmtec.co.tz/api/' . $this->apiVersion, '/');
-        if (parse_url($this->baseUrl, PHP_URL_SCHEME) !== 'https' || !parse_url($this->baseUrl, PHP_URL_HOST)) {
+        if (parse_url($this->baseUrl, PHP_URL_SCHEME) !== 'https' || !parse_url($this->baseUrl, PHP_URL_HOST) || parse_url($this->baseUrl, PHP_URL_USER) !== null || parse_url($this->baseUrl, PHP_URL_PASS) !== null || parse_url($this->baseUrl, PHP_URL_QUERY) !== null || parse_url($this->baseUrl, PHP_URL_FRAGMENT) !== null) {
             throw new \InvalidArgumentException('BLMPay baseUrl must use HTTPS.');
         }
         $this->timeoutSeconds = $timeoutSeconds;
@@ -87,7 +87,7 @@ final class Client
             $nonce = bin2hex(random_bytes(24));
             $parts = parse_url($url);
             $target = (string)($parts['path'] ?? '/');
-            if (!empty($parts['query'])) {
+            if (isset($parts['query']) && $parts['query'] !== '') {
                 $target .= '?' . $parts['query'];
             }
             $canonical = $method . "\n"
