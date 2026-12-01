@@ -24,7 +24,7 @@ final class Client
         }
 
         $this->hmacSecret = ($hmacSecret !== null && trim($hmacSecret) !== '') ? trim($hmacSecret) : null;
-        $this->apiVersion = strtolower(trim($apiVersion ?: ($this->hmacSecret !== null ? 'v2' : 'v1')));
+        $this->apiVersion = strtolower(trim($apiVersion ?: 'v2'));
         if (!in_array($this->apiVersion, ['v1','v2'], true)) {
             throw new \InvalidArgumentException('BLMPay apiVersion must be v1 or v2.');
         }
@@ -33,6 +33,9 @@ final class Client
         }
 
         $this->baseUrl = rtrim($baseUrl ?: 'https://pay.blmtec.co.tz/api/' . $this->apiVersion, '/');
+        if (parse_url($this->baseUrl, PHP_URL_SCHEME) !== 'https' || !parse_url($this->baseUrl, PHP_URL_HOST)) {
+            throw new \InvalidArgumentException('BLMPay baseUrl must use HTTPS.');
+        }
         $this->timeoutSeconds = $timeoutSeconds;
         $this->integrationOrigin = $this->normalizeIntegrationOrigin($integrationOrigin);
     }
@@ -118,7 +121,10 @@ final class Client
             CURLOPT_RETURNTRANSFER=>true,
             CURLOPT_CONNECTTIMEOUT=>10,
             CURLOPT_TIMEOUT=>$this->timeoutSeconds,
-            CURLOPT_HTTPHEADER=>$headers
+            CURLOPT_HTTPHEADER=>$headers,
+            CURLOPT_FOLLOWLOCATION=>false,
+            CURLOPT_SSL_VERIFYPEER=>true,
+            CURLOPT_SSL_VERIFYHOST=>2
         ]);
         if ($payload !== null) {
             curl_setopt($ch, CURLOPT_POSTFIELDS, $rawBody);
